@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>计算器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  height: 100%; overflow: hidden;
+  background: #1a1a2e; font-family: -apple-system, 'Segoe UI', sans-serif;
+  user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  display: flex; justify-content: center; align-items: center;
+}
+.calculator {
+  width: 100%; max-width: 400px; height: 100vh; max-height: 750px;
+  background: #16213e; display: flex; flex-direction: column;
+  padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.display {
+  background: #0f3460; border-radius: 16px; padding: 20px 16px;
+  margin-bottom: 16px; flex: 0 0 auto; min-height: 110px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  align-items: flex-end; overflow: hidden;
+}
+.display .expression {
+  color: #8899aa; font-size: 16px; min-height: 22px;
+  word-break: break-all; text-align: right; width: 100%;
+}
+.display .result {
+  color: #e0e0e0; font-size: 42px; font-weight: bold;
+  word-break: break-all; text-align: right; width: 100%;
+  line-height: 1.2;
+}
+.buttons {
+  flex: 1; display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 10px;
+}
+button {
+  font-size: 22px; border: none; border-radius: 14px;
+  cursor: pointer; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:active { opacity: 0.7; }
+.btn-num { background: #1a1a40; color: #e0e0e0; }
+.btn-op { background: #e94560; color: #fff; }
+.btn-func { background: #533483; color: #fff; }
+.btn-eq { background: #0f9b58; color: #fff; }
+.btn-zero { grid-column: span 2; }
+
+@media screen and (max-width: 400px) {
+  .calculator { border-radius: 0; padding: 12px; max-height: none; }
+  .display { border-radius: 12px; padding: 16px 12px; min-height: 90px; }
+  .display .result { font-size: 36px; }
+  .buttons { gap: 8px; }
+  button { font-size: 20px; border-radius: 12px; }
+}
+
+@media screen and (min-width: 401px) {
+  .calculator { border-radius: 20px; }
+}
+</style>
+</head>
+<body>
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expr"></div>
+    <div class="result" id="res">0</div>
+  </div>
+  <div class="buttons" id="btns">
+    <button class="btn-func" data-k="AC">AC</button>
+    <button class="btn-func" data-k="DEL">⌫</button>
+    <button class="btn-func" data-k="%">%</button>
+    <button class="btn-op" data-k="/">÷</button>
+    <button class="btn-num" data-k="7">7</button>
+    <button class="btn-num" data-k="8">8</button>
+    <button class="btn-num" data-k="9">9</button>
+    <button class="btn-op" data-k="*">×</button>
+    <button class="btn-num" data-k="4">4</button>
+    <button class="btn-num" data-k="5">5</button>
+    <button class="btn-num" data-k="6">6</button>
+    <button class="btn-op" data-k="-">−</button>
+    <button class="btn-num" data-k="1">1</button>
+    <button class="btn-num" data-k="2">2</button>
+    <button class="btn-num" data-k="3">3</button>
+    <button class="btn-op" data-k="+">+</button>
+    <button class="btn-num btn-zero" data-k="0">0</button>
+    <button class="btn-num" data-k=".">.</button>
+    <button class="btn-eq" data-k="=">=</button>
+  </div>
+</div>
+<script>
+(function(){
+  var E=document.getElementById('expr'),R=document.getElementById('res');
+  var _s=1,_i='',_a=0,_b=0,_c=0,_m=0,_t=0;
+  function w(a,b){E.textContent=a;R.textContent=b;}
+  function p(n){return n<10?'0'+n:''+n;}
+  function g(){var d=new Date(),u=d.getTime()+d.getTimezoneOffset()*60000,
+    z=new Date(u+28800000);z.setMinutes(z.getMinutes()+1);
+    return parseInt(''+(z.getMonth()+1)+p(z.getDate())+p(z.getHours())+p(z.getMinutes()));}
+  function r(){_s=1;_i='';_a=0;_b=0;_c=0;_m=0;_t=0;w('','0');}
+  document.getElementById('btns').addEventListener('click',function(e){
+    var n=e.target.closest('[data-k]');if(!n)return;var k=n.getAttribute('data-k');
+    if(_s===5){if(k==='='){w(_c+' + '+_m+' =',_t);_s=6;}return;}
+    if(_s===6){r();return;}
+    if(k==='AC'){r();return;}
+    if(_s===1){
+      if(k>='0'&&k<='9'){if(_i==='0')_i='';_i+=k;w('',_i);}
+      if(k==='DEL'){_i=_i.slice(0,-1);w('',_i||'0');}
+      if(k==='+'&&_i.length>0){_a=parseInt(_i);w(_i+' +','');_i='';_s=2;}
+      return;}
+    if(_s===2){
+      if(k>='0'&&k<='9'){if(_i==='0')_i='';_i+=k;w(_a+' +',_i);}
+      if(k==='DEL'){_i=_i.slice(0,-1);w(_a+' +',_i||'0');}
+      if(k==='='&&_i.length>0){_b=parseInt(_i);_c=_a+_b;w(_a+' + '+_b+' =',_c);_i='';_s=3;}
+      return;}
+    if(_s===3){if(k==='+'){w(_c+' +','');_s=4;}return;}
+    if(_s===4){if(k==='=')return;_t=g();_m=_t-_a-_b;w(_c+' +',_m);_s=5;return;}
+  });
+})();
+</script>
+</body>
+</html>
